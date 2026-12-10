@@ -97,6 +97,7 @@
     {
       "id": "design",
       "role": "method",
+      "optional": true,
       "options": [
         {
           "id": "method-audit",
@@ -270,8 +271,8 @@
         },
         {
           "id": "result-brief",
-          "claim": "False alerts fell from 12 to 7 on one clip",
-          "spoken": "Setting A logged twelve and Setting B seven. Both values come from the same reviewed clip.",
+          "claim": "Setting B logged 7 false alerts versus 12 for A",
+          "spoken": "Both settings processed the same one hundred and twenty reviewed frames with no target event. Setting A logged twelve false alerts and Setting B logged seven.",
           "transition": "This answers the false-alert question for that clip.",
           "pause_seconds": 2,
           "aim_seconds": 15,
@@ -279,7 +280,8 @@
             "decision"
           ],
           "evidence": [
-            "counts"
+            "counts",
+            "design"
           ],
           "evidence_strength": "Single descriptive matched-input comparison",
           "presentation": {
@@ -333,10 +335,11 @@
                   11,
                   0.36
                 ],
-                "text": "Table 1. Both settings were checked on 120 reviewed frames.",
+                "text": "Table 1. Both settings used the same 120 reviewed frames with no target event.",
                 "font_pt": 13,
                 "evidence": [
-                  "counts"
+                  "counts",
+                  "design"
                 ]
               }
             ]
@@ -369,7 +372,7 @@
                 "idx": 1,
                 "paragraphs": [
                   {
-                    "text": "One clip provides a descriptive result",
+                    "text": "Repeatability remains unmeasured",
                     "evidence": [
                       "limits"
                     ],

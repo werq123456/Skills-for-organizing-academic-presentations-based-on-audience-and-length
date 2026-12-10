@@ -14,7 +14,7 @@
     "total_seconds": 65,
     "included_qa_seconds": 10,
     "reserve_seconds": 5,
-    "slide_count": 4,
+    "slide_count": 3,
     "pace": {
       "words_per_minute": 140,
       "cjk_per_minute": 240

@@ -87,12 +87,17 @@ def prepare(spec):
             nonempty(source.get(field), f"{ident} source {field}")
     slots = indexed(spec["slots"], "story slots")
     require(slots, "Provide ordered story slots")
-    count = integer(time.get("slide_count", len(slots)), "Required slide count", 1)
-    ceiling = integer(time.get("max_slides", len(slots)), "Slide ceiling", 1)
-    require(len(slots) == count, "Ordered story slots must match the actual required slide count")
-    require(len(slots) <= ceiling, "Story slots exceed the slide ceiling")
     for key, slot in slots.items():
         nonempty(slot.get("role"), f"{key} narrative role")
+        require(type(slot.get("optional", False)) is bool, f"{key}: optional must be true or false")
+    optional = [slot.get("optional", False) for slot in slots.values()]
+    required = optional.count(False)
+    ceiling = min(len(slots), integer(time.get("max_slides", len(slots)), "Slide ceiling", 1))
+    count = integer(time["slide_count"], "Required slide count", 1) if "slide_count" in time else None
+    require(required <= ceiling, f"{required} required story slots exceed the {ceiling}-slide ceiling")
+    if count is not None:
+        require(max(1, required) <= count <= ceiling,
+                f"Requested {count} slides cannot fit {required} required slots and a {ceiling}-slide ceiling")
     groups, prior, all_choices = [], set(), {}
     for key, slot in slots.items():
         current = indexed(slot["options"], f"options in {key}")
@@ -132,38 +137,56 @@ def prepare(spec):
                 group.append(decision)
         groups.append(group)
         prior.update(current)
-    return sources, slots, groups, all_choices, pace, (total, questions, buffer, budget)
+    return sources, slots, groups, all_choices, pace, (total, questions, buffer, budget), (count, ceiling, optional)
 
 
-def best_options(groups, budget):
-    # Retain only selections that can affect prerequisites in remaining slots.
+def best_options(groups, budget, count, ceiling, optional):
+    # Keep only prerequisite choices needed by later slots plus the time and slide count.
     required_later = [set() for _ in groups]
+    mandatory_later = [0 for _ in groups]
     future = set()
+    mandatory = 0
     for i in reversed(range(len(groups))):
         required_later[i] = future.copy()
+        mandatory_later[i] = mandatory
         future.update(key for choice in groups[i] for key in choice.record.get("requires", []))
-    states = {(0, frozenset()): (0, ())}
+        mandatory += not optional[i]
+    minimum, maximum = (count, count) if count is not None else (1, ceiling)
+    page_limit = str(minimum) if minimum == maximum else f"{minimum}–{maximum}"
+    states = {(0, 0, frozenset()): (0, ())}
     for i, group in enumerate(groups):
         next_states = {}
-        for (spent, relevant), (score, ids) in states.items():
-            for option in group:
-                cost = spent+option.cost
-                if cost > budget or not set(option.record.get("requires", [])) <= relevant:
+        options = [*group, None] if optional[i] else group
+        remaining = len(groups)-i-1
+        for (spent, used, relevant), (score, ids) in states.items():
+            for option in options:
+                pages = used + (option is not None)
+                if pages+mandatory_later[i] > maximum or pages+remaining < minimum:
                     continue
-                needed = frozenset((relevant | {option.key}) & required_later[i])
-                key = (cost, needed)
-                candidate = (score+option.priority, ids+(option.key,))
+                if option is None:
+                    cost, needed, candidate = spent, relevant, (score, ids)
+                else:
+                    cost = spent+option.cost
+                    if not set(option.record.get("requires", [])) <= relevant:
+                        continue
+                    needed = relevant | {option.key}
+                    candidate = (score+option.priority, ids+(option.key,))
+                if cost > budget:
+                    continue
+                key = (cost, pages, frozenset(needed & required_later[i]))
                 origin = next_states.get(key)
                 if origin is None or (-candidate[0], candidate[1]) < (-origin[0], origin[1]):
                     next_states[key] = candidate
-        require(next_states, f"No supported story fits the {budget} s speaking budget through slot {group[0].slot!r}")
+        require(next_states, f"No supported story fits the {budget} s and {page_limit} slide constraints "
+                             f"through slot {group[0].slot!r}")
         states = next_states
     return min(states.items(), key=lambda item: (-item[1][0], item[0][0], item[1][1]))[1][1]
 
 
 def build_report(spec, input_path):
-    sources, slots, groups, cards, pace, (total, questions, reserve, budget) = prepare(spec)
-    selected = [cards[key] for key in best_options(groups, budget)]
+    sources, slots, groups, cards, pace, (total, questions, reserve, budget), limits = prepare(spec)
+    count, ceiling, optional = limits
+    selected = [cards[key] for key in best_options(groups, budget, *limits)]
     slack = budget-sum(card.cost for card in selected)
     timings = {card.key: card.cost for card in selected}
     # Give any author-specified extra time to higher-priority selected slides.
@@ -173,6 +196,7 @@ def build_report(spec, input_path):
         slack -= added
     lookup = {card.key: i+1 for i, card in enumerate(selected)}
     chosen = {card.key: card for card in selected}
+    used_slots = {card.slot: card.key for card in selected}
     running, slides, deferred = 0, [], []
     for page, card in enumerate(selected, start=1):
         info = card.record
@@ -189,11 +213,10 @@ def build_report(spec, input_path):
     for card in cards.values():
         if card.key in chosen:
             continue
-        winner = next(x for x in selected if x.slot == card.slot)
         missing = sorted(set(card.record.get("requires", []))-set(chosen))
         deferred.append({
             "id": card.key, "slot": card.slot, "role": card.role, "claim": card.record["claim"],
-            "evidence": card.record.get("evidence", []), "chosen_in_slot": winner.key,
+            "evidence": card.record.get("evidence", []), "chosen_in_slot": used_slots.get(card.slot),
             "minimum_seconds": card.cost, "audience_score": card.priority,
             "audience_interests": card.components["audience_interests"], "unselected_prerequisites": missing,
             "editor_note": card.record.get("fallback"),
@@ -206,8 +229,10 @@ def build_report(spec, input_path):
         anchors = item.get("supports", [])
         require(isinstance(anchors, list) and all(key in cards for key in anchors),
                 f"{ident}: Q&A is linked to an unknown story option")
+        slide_numbers = sorted({lookup[key] for key in anchors if key in lookup})
         qa.append({
-            **item, "evidence": ids, "main_slide_numbers": sorted({lookup[key] for key in anchors if key in lookup}),
+            **item, "evidence": ids, "main_slide_numbers": slide_numbers,
+            "native_cue_slide": slide_numbers[0] if slide_numbers else None,
             "deferred_story_options": sorted({key for key in anchors if key not in lookup}),
         })
     return {
@@ -215,8 +240,10 @@ def build_report(spec, input_path):
         "audience": spec["audience"], "sources": list(sources.values()), "pace": pace,
         "time": {"total_seconds": total, "included_qa_seconds": questions, "reserve_seconds": reserve,
                  "main_budget_seconds": budget, "planned_main_seconds": running,
+                 "requested_slide_count": count, "slide_ceiling": ceiling,
                  "unallocated_main_seconds": slack, "main_slide_count": len(slides)},
         "slides": slides, "deferred_options": deferred, "qa": qa,
+        "deferred_slots": [{"id": key, "role": slot["role"]} for key, slot in slots.items() if key not in used_slots],
     }, chosen
 
 
@@ -238,10 +265,18 @@ def deck_plan(spec, report, chosen, input_path):
         slide.update(id=row["id"], role=row["role"], claim=row["claim"], seconds=row["budgeted_seconds"],
                      evidence=row["evidence"], uncertainty=row["uncertainty"])
         notes = {"guide": row["spoken"], "transition": row["transition"]}
-        question = next((item for item in report["qa"] if row["number"] in item["main_slide_numbers"]), None)
-        if question:
-            notes["questions"] = f"Q&A cue\n{question['question']}\n{question['answer']}"
-            slide["evidence"] = list(dict.fromkeys([*slide["evidence"], *question["evidence"]]))
+        if row["uncertainty"]:
+            notes["scope"] = f"Untimed scope note\n{row['uncertainty']}"
+        questions = [item for item in report["qa"] if item["native_cue_slide"] == row["number"]]
+        if questions:
+            cues = []
+            for item in questions:
+                cue = [item["question"], item["answer"]]
+                if item.get("uncertainty"):
+                    cue.append(item["uncertainty"])
+                cues.append("\n".join(cue))
+            notes["questions"] = "Untimed Q&A cues\n"+"\n\n".join(cues)
+            notes["qa_evidence"] = list(dict.fromkeys(key for item in questions for key in item["evidence"]))
         slide["notes"] = notes
         slide["elements"] = [dict(e) for e in slide.get("elements", [])]
         for element in slide["elements"]:

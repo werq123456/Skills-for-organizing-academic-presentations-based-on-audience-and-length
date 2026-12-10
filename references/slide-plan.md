@@ -19,7 +19,7 @@ The inventory contains dimensions, each master/layout and its package identity, 
 | `slides` | Each entry has stable `id`, `role`, `evidence` and optional claim/uncertainty. For a new slide set `title` and a layout index, name, or `{master,index/name}` from the inspection report. For an existing slide set one-based `slide` and target its actual objects. |
 | `placeholders` | `[{idx,paragraphs:[{text,evidence,level?,font_pt?}]}]`. Use inherited fonts by default. `replace_existing:true` permits rewriting just that placeholder in edit mode. |
 | `elements` | New native `chart`, `table` or `text` shapes, or a source `image`. Use one of `placeholder` (idx) and `box_inches:[left,top,width,height]`. Each needs `id` and `evidence`. |
-| `notes` | A string or `{guide,transition?,questions?}`. The script writes native notes and actual source locators. Include interpretation or an intended transition. |
+| `notes` | A string or `{guide,transition?,scope?,questions?,qa_evidence?}`. The script writes native notes and main-slide source locators. When supplied, `qa_evidence` lists the source IDs for separate untimed Q&A. |
 | `edits` | `[{shape_id,before,after,evidence}]`. Each edit must match a unique string within one native text run under the given shape. Other objects are kept. |
 
 ### New elements

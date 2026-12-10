@@ -356,9 +356,15 @@ def place_notes(slide, item, sources, used):
     require(isinstance(notes.get("guide"), str) and notes["guide"].strip(), "Provide a speaker guide")
     frame = slide.notes_slide.notes_text_frame
     require(frame is not None, "This template has no native notes text placeholder")
-    extra = [notes[k].strip() for k in ("transition", "questions") if notes.get(k)]
+    extra = [notes[k].strip() for k in ("transition", "scope", "questions") if notes.get(k)]
     locator = [f"{sources[key]['file']} · {sources[key]['locator']}" for key in used]
-    frame.text = "\n\n".join([notes["guide"].strip(), *extra, "Evidence\n"+"\n".join(locator)])
+    qa_ids = notes.get("qa_evidence", [])
+    require(isinstance(qa_ids, list) and all(key in sources for key in qa_ids), "Unknown Q&A evidence source")
+    qa_locators = [f"{sources[key]['file']} · {sources[key]['locator']}" for key in qa_ids]
+    blocks = [notes["guide"].strip(), *extra, "Evidence\n"+"\n".join(locator)]
+    if qa_locators:
+        blocks.append("Q&A evidence\n"+"\n".join(qa_locators))
+    frame.text = "\n\n".join(blocks)
     return notes
 
 
