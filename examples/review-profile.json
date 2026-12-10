@@ -1,0 +1,23 @@
+{
+  "audience": {
+    "label": "Short review panel",
+    "objective": "Decide whether the observed reduction justifies testing missed events.",
+    "background": "The reviewers know the application and need the comparison conditions and evidence limits.",
+    "weights": {
+      "method-audit": -1,
+      "result-detail": 0,
+      "decision": 7,
+      "scope": 4
+    }
+  },
+  "time": {
+    "total_seconds": 65,
+    "included_qa_seconds": 10,
+    "reserve_seconds": 5,
+    "slide_count": 4,
+    "pace": {
+      "words_per_minute": 140,
+      "cjk_per_minute": 240
+    }
+  }
+}

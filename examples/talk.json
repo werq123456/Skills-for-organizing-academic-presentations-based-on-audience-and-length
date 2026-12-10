@@ -1,0 +1,433 @@
+{
+  "input_id": "fictional-trigger-comparison",
+  "audience": {
+    "label": "Lab methods meeting",
+    "objective": "Decide whether the same-clip comparison is reproducible enough to proceed to a second test.",
+    "background": "The group knows the trigger settings and can audit the comparison protocol.",
+    "weights": {
+      "method-audit": 6,
+      "result-detail": 4,
+      "decision": 1,
+      "scope": 3
+    }
+  },
+  "time": {
+    "total_seconds": 120,
+    "included_qa_seconds": 20,
+    "reserve_seconds": 8,
+    "slide_count": 4,
+    "pace": {
+      "words_per_minute": 140,
+      "cjk_per_minute": 240
+    }
+  },
+  "deck": {
+    "mode": "new",
+    "template": "template.pptx"
+  },
+  "sources": [
+    {
+      "id": "question",
+      "file": "examples/brief.md",
+      "locator": "Project question",
+      "version": "fictional-v1"
+    },
+    {
+      "id": "design",
+      "file": "examples/brief.md",
+      "locator": "Evaluation setup",
+      "version": "fictional-v1"
+    },
+    {
+      "id": "counts",
+      "file": "examples/brief.md",
+      "locator": "Table 1, both settings and both columns",
+      "version": "fictional-v1"
+    },
+    {
+      "id": "limits",
+      "file": "examples/brief.md",
+      "locator": "Limits and proposed next check",
+      "version": "fictional-v1"
+    }
+  ],
+  "slots": [
+    {
+      "id": "opening",
+      "role": "question",
+      "options": [
+        {
+          "id": "question",
+          "claim": "Which setting logged fewer false alerts?",
+          "spoken": "We want to know whether the alert count changes when we replay one reviewed clip under two camera settings.",
+          "transition": "Start with the comparison conditions.",
+          "pause_seconds": 1,
+          "aim_seconds": 14,
+          "evidence": [
+            "question"
+          ],
+          "evidence_strength": "Work-order question",
+          "presentation": {
+            "layout": "Title and Content",
+            "placeholders": [
+              {
+                "idx": 1,
+                "paragraphs": [
+                  {
+                    "text": "Compare Setting A and Setting B",
+                    "evidence": [
+                      "question"
+                    ],
+                    "font_pt": 24
+                  },
+                  {
+                    "text": "Use the same reviewed clip",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "role": "method",
+      "options": [
+        {
+          "id": "method-audit",
+          "claim": "Both settings used the same reviewed clip",
+          "spoken": "Replay the same recorded clip for each setting. Start by confirming that the reviewed set contains one hundred and twenty frames and no target event. Keep the clip and the counting unit identical. An alert in this clip counts as a false alert. The comparison draws on one clip, so the analysis cannot show how the settings perform on an event-positive clip.",
+          "transition": "Now compare the alert counts on the common input.",
+          "pause_seconds": 3,
+          "aim_seconds": 32,
+          "interests": [
+            "method-audit"
+          ],
+          "evidence": [
+            "design"
+          ],
+          "evidence_strength": "Reported comparison design",
+          "fallback": "Bring the replay checklist to a methods discussion.",
+          "presentation": {
+            "layout": "Title and Content",
+            "placeholders": [
+              {
+                "idx": 1,
+                "paragraphs": [
+                  {
+                    "text": "Replay one clip under both settings",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  },
+                  {
+                    "text": "Review 120 frames with no target event",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  },
+                  {
+                    "text": "Count alerts using the same unit",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "method-brief",
+          "claim": "The comparison holds the clip constant",
+          "spoken": "Each setting saw the same clip, with one hundred and twenty reviewed non-event frames.",
+          "transition": "Read the two alert counts.",
+          "pause_seconds": 1,
+          "aim_seconds": 12,
+          "interests": [
+            "decision"
+          ],
+          "evidence": [
+            "design"
+          ],
+          "evidence_strength": "Reported comparison design",
+          "presentation": {
+            "layout": "Title and Content",
+            "placeholders": [
+              {
+                "idx": 1,
+                "paragraphs": [
+                  {
+                    "text": "Same 120 reviewed frames for both settings",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  },
+                  {
+                    "text": "The clip contained no target event",
+                    "evidence": [
+                      "design"
+                    ],
+                    "font_pt": 24
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "role": "result",
+      "options": [
+        {
+          "id": "result-audit",
+          "claim": "Setting B logged seven false alerts",
+          "spoken": "Start with Setting A at twelve false alerts and read Setting B at seven. The unit is alerts, and the common comparison set is one hundred and twenty reviewed frames. Treat the five-alert difference as descriptive for that clip. Check the two counts against the rows of Table One before carrying them forward.",
+          "transition": "What is outside the comparison?",
+          "pause_seconds": 3,
+          "aim_seconds": 29,
+          "requires": [
+            "method-audit"
+          ],
+          "interests": [
+            "result-detail"
+          ],
+          "evidence": [
+            "counts",
+            "design"
+          ],
+          "evidence_strength": "Single descriptive matched-input comparison",
+          "presentation": {
+            "layout": "Title Only",
+            "elements": [
+              {
+                "id": "false-alerts",
+                "kind": "chart",
+                "chart_type": "column",
+                "box_inches": [
+                  0.85,
+                  1.55,
+                  11.55,
+                  4.85
+                ],
+                "units": "False alerts",
+                "categories": [
+                  "Setting A",
+                  "Setting B"
+                ],
+                "series": [
+                  {
+                    "label": "False alerts",
+                    "values": [
+                      12,
+                      7
+                    ],
+                    "evidence": [
+                      "counts"
+                    ]
+                  }
+                ],
+                "evidence": [
+                  "counts"
+                ],
+                "axis": {
+                  "minimum": 0,
+                  "maximum": 15,
+                  "major_unit": 5
+                },
+                "data_labels": true,
+                "label_position": "inside_end",
+                "label_color": "FFFFFF"
+              },
+              {
+                "id": "table-note",
+                "kind": "text",
+                "box_inches": [
+                  0.93,
+                  6.48,
+                  11,
+                  0.36
+                ],
+                "text": "Table 1. Both settings were checked on 120 reviewed frames.",
+                "font_pt": 13,
+                "evidence": [
+                  "counts"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "result-brief",
+          "claim": "False alerts fell from 12 to 7 on one clip",
+          "spoken": "Setting A logged twelve and Setting B seven. Both values come from the same reviewed clip.",
+          "transition": "This answers the false-alert question for that clip.",
+          "pause_seconds": 2,
+          "aim_seconds": 15,
+          "interests": [
+            "decision"
+          ],
+          "evidence": [
+            "counts"
+          ],
+          "evidence_strength": "Single descriptive matched-input comparison",
+          "presentation": {
+            "layout": "Title Only",
+            "elements": [
+              {
+                "id": "false-alerts",
+                "kind": "chart",
+                "chart_type": "column",
+                "box_inches": [
+                  0.85,
+                  1.55,
+                  11.55,
+                  4.85
+                ],
+                "units": "False alerts",
+                "categories": [
+                  "Setting A",
+                  "Setting B"
+                ],
+                "series": [
+                  {
+                    "label": "False alerts",
+                    "values": [
+                      12,
+                      7
+                    ],
+                    "evidence": [
+                      "counts"
+                    ]
+                  }
+                ],
+                "evidence": [
+                  "counts"
+                ],
+                "axis": {
+                  "minimum": 0,
+                  "maximum": 15,
+                  "major_unit": 5
+                },
+                "data_labels": true,
+                "label_position": "inside_end",
+                "label_color": "FFFFFF"
+              },
+              {
+                "id": "table-note",
+                "kind": "text",
+                "box_inches": [
+                  0.93,
+                  6.48,
+                  11,
+                  0.36
+                ],
+                "text": "Table 1. Both settings were checked on 120 reviewed frames.",
+                "font_pt": 13,
+                "evidence": [
+                  "counts"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "role": "limitations-and-decision",
+      "options": [
+        {
+          "id": "scope",
+          "claim": "Missed events still need a separate test",
+          "spoken": "No event-positive clip was evaluated. Before changing the setting in practice, check missed events and repeat the comparison.",
+          "pause_seconds": 1,
+          "aim_seconds": 16,
+          "interests": [
+            "scope"
+          ],
+          "evidence": [
+            "limits"
+          ],
+          "uncertainty": "The result does not estimate repeatability or missed events.",
+          "evidence_strength": "Source limitation and proposed next work",
+          "presentation": {
+            "layout": "Title and Content",
+            "placeholders": [
+              {
+                "idx": 1,
+                "paragraphs": [
+                  {
+                    "text": "One clip provides a descriptive result",
+                    "evidence": [
+                      "limits"
+                    ],
+                    "font_pt": 24
+                  },
+                  {
+                    "text": "Next check uses an event-positive clip",
+                    "evidence": [
+                      "limits"
+                    ],
+                    "font_pt": 24
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "qa": [
+    {
+      "id": "misses",
+      "question": "Could the new setting miss more real events?",
+      "answer": "The source contains no positive events and provides no missed-event estimate. The proposed next check uses a labeled positive clip.",
+      "supports": [
+        "scope"
+      ],
+      "evidence": [
+        "design",
+        "limits"
+      ]
+    },
+    {
+      "id": "comparability",
+      "question": "Were the alert counts compared on the same input?",
+      "answer": "Yes. Both settings processed the same clip. The table reports 120 reviewed frames for each setting.",
+      "supports": [
+        "method-audit",
+        "method-brief",
+        "result-audit",
+        "result-brief"
+      ],
+      "evidence": [
+        "counts",
+        "design"
+      ]
+    },
+    {
+      "id": "repeat",
+      "question": "Does this establish repeatability?",
+      "answer": "The table gives a single-clip demonstration. Further recordings are needed to estimate repeatability.",
+      "supports": [
+        "scope"
+      ],
+      "evidence": [
+        "limits"
+      ]
+    }
+  ]
+}
