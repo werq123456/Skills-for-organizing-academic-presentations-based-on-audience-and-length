@@ -140,45 +140,66 @@ def prepare(spec):
     return sources, slots, groups, all_choices, pace, (total, questions, buffer, budget), (count, ceiling, optional)
 
 
-def best_options(groups, budget, count, ceiling, optional):
-    # Keep only prerequisite choices needed by later slots plus the time and slide count.
+def best_options(groups, budget, count, ceiling, optional, required_evidence=()):
+    # Retain prerequisites that later slides use and evidence still missing from the main talk.
+    evidence_bits = {key: 1 << i for i, key in enumerate(dict.fromkeys(required_evidence))}
+    coverage = {choice.key: sum(evidence_bits.get(key, 0) for key in set(choice.record.get("evidence", [])))
+                for group in groups for choice in group}
+    evidence_later = [0 for _ in groups]
     required_later = [set() for _ in groups]
     mandatory_later = [0 for _ in groups]
     future = set()
     mandatory = 0
+    available = 0
     for i in reversed(range(len(groups))):
         required_later[i] = future.copy()
         mandatory_later[i] = mandatory
         future.update(key for choice in groups[i] for key in choice.record.get("requires", []))
+        evidence_later[i] = available
+        for choice in groups[i]:
+            available |= coverage[choice.key]
         mandatory += not optional[i]
+    missing = [key for key, bit in evidence_bits.items() if not available & bit]
+    require(not missing, f"No eligible slide option covers required main-talk evidence: {', '.join(missing)}")
     minimum, maximum = (count, count) if count is not None else (1, ceiling)
     page_limit = str(minimum) if minimum == maximum else f"{minimum}–{maximum}"
-    states = {(0, 0, frozenset()): (0, ())}
+    all_required = (1 << len(evidence_bits))-1
+    states = {(0, 0, frozenset(), all_required): (0, ())}
     for i, group in enumerate(groups):
         next_states = {}
+        blocked_evidence = 0
         options = [*group, None] if optional[i] else group
         remaining = len(groups)-i-1
-        for (spent, used, relevant), (score, ids) in states.items():
+        for (spent, used, relevant, uncovered), (score, ids) in states.items():
             for option in options:
                 pages = used + (option is not None)
                 if pages+mandatory_later[i] > maximum or pages+remaining < minimum:
                     continue
                 if option is None:
                     cost, needed, candidate = spent, relevant, (score, ids)
+                    still_needed = uncovered
                 else:
                     cost = spent+option.cost
                     if not set(option.record.get("requires", [])) <= relevant:
                         continue
                     needed = relevant | {option.key}
                     candidate = (score+option.priority, ids+(option.key,))
+                    still_needed = uncovered & ~coverage[option.key]
                 if cost > budget:
                     continue
-                key = (cost, pages, frozenset(needed & required_later[i]))
+                unavailable = still_needed & ~evidence_later[i]
+                if unavailable:
+                    blocked_evidence |= unavailable
+                    continue
+                key = (cost, pages, frozenset(needed & required_later[i]), still_needed)
                 origin = next_states.get(key)
                 if origin is None or (-candidate[0], candidate[1]) < (-origin[0], origin[1]):
                     next_states[key] = candidate
-        require(next_states, f"No supported story fits the {budget} s and {page_limit} slide constraints "
-                             f"through slot {group[0].slot!r}")
+        if not next_states:
+            blocked = [key for key, bit in evidence_bits.items() if blocked_evidence & bit]
+            constraint = f"; required evidence would be omitted: {', '.join(blocked)}" if blocked else ""
+            raise ValueError(f"No supported story fits the {budget} s and {page_limit} slide constraints "
+                             f"through slot {group[0].slot!r}{constraint}")
         states = next_states
     return min(states.items(), key=lambda item: (-item[1][0], item[0][0], item[1][1]))[1][1]
 
@@ -186,7 +207,11 @@ def best_options(groups, budget, count, ceiling, optional):
 def build_report(spec, input_path):
     sources, slots, groups, cards, pace, (total, questions, reserve, budget), limits = prepare(spec)
     count, ceiling, optional = limits
-    selected = [cards[key] for key in best_options(groups, budget, *limits)]
+    required = spec.get("required_evidence", [])
+    require(isinstance(required, list) and all(isinstance(key, str) and key in sources for key in required),
+            "required_evidence must list existing source IDs")
+    required = list(dict.fromkeys(required))
+    selected = [cards[key] for key in best_options(groups, budget, *limits, required_evidence=required)]
     slack = budget-sum(card.cost for card in selected)
     timings = {card.key: card.cost for card in selected}
     # Give any author-specified extra time to higher-priority selected slides.
@@ -243,6 +268,8 @@ def build_report(spec, input_path):
                  "requested_slide_count": count, "slide_ceiling": ceiling,
                  "unallocated_main_seconds": slack, "main_slide_count": len(slides)},
         "slides": slides, "deferred_options": deferred, "qa": qa,
+        "required_evidence_coverage": {key: [slide["number"] for slide in slides if key in slide["evidence"]]
+                                       for key in required},
         "deferred_slots": [{"id": key, "role": slot["role"]} for key, slot in slots.items() if key not in used_slots],
     }, chosen
 

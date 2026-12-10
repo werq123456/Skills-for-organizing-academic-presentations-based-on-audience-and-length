@@ -9,6 +9,7 @@ Author alternatives from the actual case material. The program selects and times
 | Field | Meaning |
 |---|---|
 | `input_id`, `sources` | Case identity and `[{id,file,locator,version?}]`. Record exact figure, table, page, sheet or source object. |
+| `required_evidence` | Optional source IDs the brief requires in the main talk. At least one selected option must carry each listed ID in its `evidence` field. Question cards and deferred options cannot satisfy the requirement. The report lists the selected page numbers by source ID. |
 | `audience` | `{label,objective,background?,weights?}`. Weights assign relative priority to real interests such as evidence strength or reproducibility. Use the brief's actual audience. |
 | `time` | `{total_seconds,included_qa_seconds?,reserve_seconds?,slide_count?,max_slides?,pace?}`. Set `slide_count` for an exact main-slide count or omit it to allow a plan within `max_slides`. An alternate profile inherits constraints it does not specify. Set `pace:{words_per_minute,cjk_per_minute}` explicitly when known. |
 | `slots` | Ordered `[{id,role,optional?,required_option?,options:[…]}]`. A required slot always takes one option. Set `optional:true` only for a slot that can be left out. `required_option` pins the choice when its slot is used. Slot order carries scientific dependencies. |
@@ -26,7 +27,7 @@ Among feasible plans the planner maximizes the selected priority total. Ties go 
 python scripts/talk_plan.py talk.json --profile panel-profile.json --report panel-time.json
 ```
 
-The profile includes exactly `audience` and `time`. Omitted profile fields inherit the source plan. A supplied audience weights map replaces the base weights. The report keeps both hashes, selected and deferred material, and a separate Q&A cue location. In the generated deck each sourced Q&A cue appears once, on its first selected supporting slide. The speaker file retains all questions, including ones whose evidence is deferred. Scope notes and Q&A answers are labeled as untimed, and Q&A sources are listed separately from the main slide evidence.
+The profile includes exactly `audience` and `time`. Omitted profile fields inherit the source plan. A supplied audience weights map replaces the base weights. The report keeps both hashes, selected and deferred material, and a separate Q&A cue location. In the generated deck each sourced Q&A cue appears once, on its first selected supporting slide. The speaker file retains all questions, including ones whose evidence is deferred. Scope notes and Q&A answers are labeled as untimed, and Q&A sources are listed separately from the main slide evidence. When required coverage cannot fit, supply a shorter evidence-bearing option or report the unresolved conflict using the case schema.
 
 ### Use and verify
 

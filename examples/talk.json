@@ -25,6 +25,7 @@
     "mode": "new",
     "template": "template.pptx"
   },
+  "required_evidence": ["design", "counts", "limits"],
   "sources": [
     {
       "id": "question",

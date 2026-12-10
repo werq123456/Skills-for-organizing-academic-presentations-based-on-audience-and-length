@@ -23,6 +23,6 @@ python scripts/deck.py build out/review-plan.json out/review.pptx --report out/r
 python scripts/preview.py out/review.pptx out/review-preview --report out/review-render.json
 ```
 
-Use the same last two commands with the lab plan and distinct output names for the four-slide methods version. The three-slide review version retains the compared counts, source conditions and limitation. Both retain source-linked Q&A, including multiple questions supported by one slide. The example's values are invented. Use [the planning schema](references/talk-plan.md), [native slide plan](references/slide-plan.md), and [source/rendering guide](references/source-and-render.md) for other cases.
+Use the same last two commands with the lab plan and distinct output names for the four-slide methods version. Both variants keep the required comparison conditions, measured counts and study limits in the main talk. The planner reports their slide numbers. Both retain source-linked Q&A, including multiple questions supported by one slide. The example's values are invented. Use [the planning schema](references/talk-plan.md), [native slide plan](references/slide-plan.md), and [source/rendering guide](references/source-and-render.md) for other cases.
 
-Version 1.1.0. Deck, PDF and preview helpers reuse code from the companion Academic PPT Creation and Editing Skill, bundled in this repository. Timings are planning estimates. The presenter supplies accurate content and rehearses the real talk.
+Version 1.2.0. Deck, PDF and preview helpers reuse code from the companion Academic PPT Creation and Editing Skill, bundled in this repository. Timings are planning estimates. The presenter supplies accurate content and rehearses the real talk.
