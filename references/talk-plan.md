@@ -26,7 +26,7 @@ Among feasible plans the planner maximizes the selected priority total. Ties go 
 python scripts/talk_plan.py talk.json --profile panel-profile.json --report panel-time.json
 ```
 
-The profile includes exactly `audience` and `time`. The report retains both input and profile hashes. Main notes in the generated deck plan carry the selected spoken script, transition and one relevant Q&A cue. Full Q&A stays in the report and speaker file. Cue answers and supporting locations do not count as spoken main-talk text.
+The profile includes exactly `audience` and `time`. Omitted profile fields inherit the source plan, including Q&A, reserve, pacing and slide counts. A supplied audience weights map replaces the base weights. The report retains both input and profile hashes. Main notes in the generated deck plan carry the selected spoken script, transition and one relevant Q&A cue. Full Q&A stays in the report and speaker file. Cue answers and supporting locations do not count as spoken main-talk text.
 
 ### Use and verify
 

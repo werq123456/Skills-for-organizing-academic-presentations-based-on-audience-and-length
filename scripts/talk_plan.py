@@ -275,8 +275,10 @@ def script_markdown(report):
         if slide["transition"]:
             heading.extend([slide["transition"], ""])
         if slide["uncertainty"]:
-            heading.extend([slide["uncertainty"], ""])
-        heading.extend([*locators(slide["evidence"]), ""])
+            heading.extend(["> Untimed scope note for reference", ">",
+                            *["> "+line for line in slide["uncertainty"].splitlines()], ""])
+        if slide["evidence"]:
+            heading.extend(["**Evidence for reference**", "", *locators(slide["evidence"]), ""])
     if report["qa"]:
         heading.extend(["## Questions and answers", ""])
         for item in report["qa"]:
@@ -285,6 +287,8 @@ def script_markdown(report):
                 heading.extend([item["uncertainty"], ""])
             if item["main_slide_numbers"]:
                 heading.extend(["Use slides "+", ".join(map(str, item["main_slide_numbers"]))+".", ""])
+            if item["deferred_story_options"]:
+                heading.extend(["Deferred evidence options "+", ".join(item["deferred_story_options"])+".", ""])
             heading.extend([*locators(item["evidence"]), ""])
     return "\n".join(heading).rstrip()+"\n"
 
@@ -323,7 +327,10 @@ def main():
         if args.profile:
             variant = json.loads(args.profile.read_text(encoding="utf-8-sig"))
             require(set(variant) == {"audience", "time"}, "Profile must set audience and time only")
-            spec.update(variant)
+            spec["audience"] = {**spec["audience"], **variant["audience"]}
+            time, changed_time = spec["time"], variant["time"]
+            spec["time"] = {**time, **changed_time,
+                            "pace": {**time.get("pace", {}), **changed_time.get("pace", {})}}
         report, chosen = build_report(spec, args.input)
         if args.profile:
             report["profile"] = {"file": str(args.profile),
